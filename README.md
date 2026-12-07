@@ -1,10 +1,27 @@
 <!-- mcp-name: dev.nodebudget/gguf-fit -->
 
-# gguf-fit
+# gguf-fit — Local LLM VRAM Calculator & GGUF KV-Cache Fit Checker
 
-Zero-download **GGUF v2/v3** header inspector, exact **KV-cache & VRAM fit calculator**, **local LLM runtime doctor** (Ollama, `llama-server`, vLLM), **stdio MCP server**, and **GitHub Action**.
+Zero-download **LLM VRAM calculator**, **GGUF v2/v3** binary header inspector, exact **GQA / MLA / SWA KV-cache memory estimator**, **local LLM runtime doctor** (Ollama, `llama-server`, vLLM), **stdio MCP server**, and **GitHub Action**.
 
-Pure Python 3.10+ standard library — **zero runtime dependencies**, **zero telemetry**.
+Pure Python 3.10+ standard library — **zero runtime dependencies**, **zero telemetry**, **zero affiliate links**.
+
+> **Exact LLM VRAM Formula:** `Total VRAM (GB) = (Total Params × Bytes/Param) + Exact KV Cache + Runtime Overhead`. Weights scale from `0.61 B/param` (`Q4_K_M`) to `2.00 B/param` (`FP16`); KV cache scales linearly with layers, KV heads, head dimension, context tokens, and KV precision (`FP16`, `Q8_0`, or `Q4_0`), plus `1.2–4.0 GB` runtime buffers.
+
+## Quick LLM VRAM Reference Matrix (8k & 32k Context)
+
+Deterministic reference table (`Q8_0` KV cache + runtime buffers; aligned with the [NodeBudget Web LLM VRAM Calculator](https://nodebudget.dev/tools/local-llm-vram-mini-pc-checker/) and [Hugging Face Space](https://huggingface.co/spaces/nodebudget/nodebudget-llm-vram-calculator)):
+
+| Model (Architecture) | Q4_K_M (8k / 32k) | Q6_K (32k) | Q8_0 (32k) | FP16 (32k) | Min. Clean GPU / Unified RAM (Q4_K_M @ 32k) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| **Qwen2.5-Coder 7B** (7.6B Dense · 28:4 GQA) | 6.2 / **6.9 GB** | 8.5 GB | 10.3 GB | 17.5 GB | 8–12 GB GPU or 16 GB RAM (Intel N150) |
+| **Qwen2.5 14B / DeepSeek-R1-Distill 14B** (14.8B Dense · 40:8 GQA) | 11.2 / **13.6 GB** | 16.7 GB | 20.3 GB | 34.1 GB | 16 GB GPU or 48 GB Mac mini M4 Pro (37 GB usable) |
+| **Qwen3-30B-A3B / Qwen3-Coder 30B** (30.5B MoE · 3.0B Active) | 20.7 / **21.9 GB** | 28.3 GB | 35.7 GB | 64.3 GB | 24 GB GPU (RTX 3090/4090) or 48 GB Mac mini M4 Pro |
+| **Qwen2.5-Coder 32B / DeepSeek-R1-Distill 32B** (32.8B Dense · 40:8 GQA) | 22.7 / **25.9 GB** | 32.8 GB | 40.8 GB | 71.5 GB | 32 GB RTX 5090 or 48 GB Mac mini M4 Pro (37 GB usable) |
+| **Llama 3.3 70B Instruct** (70.6B Dense · 64:8 GQA) | 46.6 / **50.6 GB** | 65.4 GB | 82.5 GB | 148.7 GB | 128 GB Strix Halo / Mac Studio (96 GB usable) |
+| **DeepSeek-V3 / R1** (672B MoE · 37.8B Active · MLA 512) | 414.3 / **415.1 GB** | 556.3 GB | 719.3 GB | 1,349.4 GB | 8× H100/H200 Cluster or 512 GB Unified Workstation |
+
+*Switching from `Q8_0` to `FP16` KV at 32k context adds `+3.8 GB` on Qwen2.5-Coder 32B (`25.9 → 29.7 GB`) and `+4.7 GB` on Llama 3.3 70B (`50.6 → 55.3 GB`).*
 
 ## Why `gguf-fit`?
 
@@ -125,7 +142,9 @@ Want inline `FITS / TIGHT / OOM` badges and 1-click launch commands directly ins
 
 - **Binary GGUF v2/v3 parser**: Incremental HTTP `Range` reads (`256 KiB` -> `1 MiB` -> `2 MiB` -> `4 MiB`), fast-skipping `tokenizer.*` arrays by byte offset without decoding vocab strings, plus `config.json` / safetensors fallback.
 - **Exact KV-cache equations**: Supports MHA, GQA, DeepSeek MLA (`kv_lora_rank + qk_rope_head_dim`), Gemma 2/3 & Mistral Sliding Window Attention (`sliding_window`), and MoE active-parameter memory-bandwidth decode estimation (`CUDA` / `Metal` / `ROCm` / `CPU`).
-- **Interactive web calculator & methodology**: [Local LLM VRAM & Mini PC Fit Checker](https://nodebudget.dev/tools/local-llm-vram-mini-pc-checker/) and [Local LLM vs Cloud GPU Break-Even Guide](https://nodebudget.dev/guides/claude-code-local-llm-vs-gpu-cloud-break-even/).
+- **Interactive web LLM VRAM calculator**: [Local LLM VRAM & Mini PC Fit Checker](https://nodebudget.dev/tools/local-llm-vram-mini-pc-checker/) and [Hugging Face Static Space](https://huggingface.co/spaces/nodebudget/nodebudget-llm-vram-calculator)
+- **Open VRAM dataset (2,940 deterministic rows)**: [nodebudget/nodebudget-llm-vram-kv-cache-specs](https://huggingface.co/datasets/nodebudget/nodebudget-llm-vram-kv-cache-specs)
+- **Runtime overhead & break-even studies**: [Ollama vs vLLM vs SGLang vs llama.cpp VRAM & KV-Cache Overhead](https://nodebudget.dev/guides/ollama-vs-vllm-vs-sglang-vs-llama-cpp-vram-overhead/) and [Local LLM vs Cloud GPU Break-Even Guide](https://nodebudget.dev/guides/claude-code-local-llm-vs-gpu-cloud-break-even/).
 
 ## License
 
